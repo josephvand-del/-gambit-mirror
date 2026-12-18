@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gambit Mirror</title><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a1a2e"><link rel="stylesheet" href="styles.css?v=2"></head>
+<body><header><h1>♞ Gambit Mirror</h1><p class="sub">Set up any position, press SCAN, see best gambits ranked. Learning aid for family/bot games — not for rated live games.</p></header>
+<main>
+<section class="boardwrap">
+<div class="controls modebar">
+<button id="modePlay">▶ Play (legal moves)</button>
+<button id="modeSetup">✋ Setup (any piece anywhere)</button>
+</div>
+<div id="playerBar" style="display:none">
+<div class="controls">
+<button id="plBack">⏮</button><button id="plPrev">◀ Step</button>
+<button id="plPlay">▶ Play</button><button id="plNext">Step ▶</button>
+<select id="plSpeed"><option value="1600">Slow</option><option value="900" selected>Normal</option><option value="450">Fast</option></select>
+<select id="plKind"><option value="line">Main line</option><option value="trap">Trap line</option><option value="decline">If declined</option></select>
+<button id="plClose">✕ Return to my position</button>
+</div><p id="plTitle"></p><p id="plMoves" class="moves"></p></div>
+<div id="board"></div>
+<div id="trayWrap">
+<p class="trayLabel">Off-board tray — spares &amp; captured (tap piece, then tap a square; tap tray to return a held piece)</p>
+<div id="tray-w" class="tray"></div>
+<div id="tray-b" class="tray"></div>
+<p class="trayLabel">Add pieces / remove</p>
+<div id="palette" class="tray"></div>
+</div>
+<div class="controls">
+<button id="scan">🔍 SCAN — best gambits</button>
+</div>
+<div class="controls">
+<button id="undo">Undo</button><button id="reset">Reset</button><button id="flip">Flip</button>
+<button id="practiceBtn">Practice gambit</button>
+</div>
+<div class="controls" id="setupTools">
+<button id="sideToggle">Side to move: switch</button>
+<button id="clearBoard">Clear board → tray</button>
+<button id="emptyTray">Empty tray</button>
+</div>
+<p id="status"></p><p id="moves" class="moves"></p>
+<label>FEN <input id="fen" size="40"></label><button id="loadFen">Load FEN</button>
+</section>
+<section><h2>Gambits — best first</h2>
+<div class="card" id="aiBox"><b>AI ranking (optional)</b>
+<p class="sub">SCAN sorts by position closeness first; AI then picks the best from the top 15. Sign in with your Debate Arena / Bulk Finder account. Without sign-in (or before the relay update is deployed) you get closeness + soundness ranking, labelled.</p>
+<input id="aiEmail" type="email" placeholder="email" autocomplete="username">
+<input id="aiPass" type="password" placeholder="password" autocomplete="current-password">
+<button id="aiSignIn">Sign in for AI</button> <span id="aiState"></span></div><div id="matches"></div>
+<h2>Catalog (<span id="count"></span>)</h2>
+<input id="search" placeholder="Search gambits…" style="width:100%;padding:.5rem">
+<div id="catalog"></div></section>
+</main>
+<script type="module" src="app.js?v=2"></script></body></html>
