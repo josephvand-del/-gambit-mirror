@@ -320,3 +320,7 @@ $('#search').oninput=e=>renderCatalog(e.target.value);
 $('#practiceBtn').onclick=()=>startPractice();
 renderCatalog();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=$('#installBtn');if(b)b.style.display='';});
+const ib=$('#installBtn');if(ib)ib.onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;ib.style.display='none';};
+window.addEventListener('appinstalled',()=>{const b=$('#installBtn');if(b)b.style.display='none';});

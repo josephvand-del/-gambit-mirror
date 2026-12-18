@@ -36,5 +36,28 @@ r=scanPosition({e4:{type:'q',color:'w'}},'b');
 ok(r.length===15,'nonsense scan returns 15');
 // board sanity
 ok(new Chess().moves().length===20,'20 opening moves');
+// PWA installability: manifest + icons + SW registration
+import {readFileSync,existsSync} from 'node:fs';
+const man=JSON.parse(readFileSync(new URL('./manifest.webmanifest',import.meta.url),'utf8'));
+ok(man.name&&man.short_name,'manifest name');
+ok(man.start_url==='./'&&man.scope==='./'&&man.id==='./','manifest relative start/scope/id for subpath');
+ok(['standalone','fullscreen','minimal-ui'].includes(man.display),'manifest display');
+const anyIcons=man.icons.filter(i=>(i.purpose||'any').split(' ').includes('any'));
+ok(anyIcons.some(i=>i.sizes==='any'||parseInt(i.sizes)>=144),'installable any icon >=144 or any');
+ok(anyIcons.some(i=>i.sizes.includes('192x192'))&&anyIcons.some(i=>i.sizes.includes('512x512')),'192+512 declared');
+ok(man.icons.some(i=>i.purpose==='maskable'),'maskable icon');
+for(const i of man.icons){ok(existsSync(new URL('./'+i.src,import.meta.url)),'icon file exists '+i.src);
+  const svg=readFileSync(new URL('./'+i.src,import.meta.url),'utf8');
+  ok(svg.includes('viewBox="0 0 512 512"'),'icon square 512 '+i.src);}
+const idx=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ok(idx.includes('rel="manifest"'),'index links manifest');
+ok(idx.includes('rel="icon"'),'index favicon');
+const app=readFileSync(new URL('./app.js',import.meta.url),'utf8');
+ok(app.includes("serviceWorker.register('sw.js')"),'SW registered');
+ok(app.includes('beforeinstallprompt'),'install prompt wired');
+const sw=readFileSync(new URL('./sw.js',import.meta.url),'utf8');
+ok(sw.includes('icon.svg')&&sw.includes('icon-maskable.svg')&&sw.includes('manifest.webmanifest'),'SW caches icons+manifest');
+console.log(`PWA checks done`);
+
 console.log(`ALL ${fail?'FAIL':'PASS'} ${pass} checks, ${GAMBITS.length} gambits`);
 process.exit(fail?1:0);
