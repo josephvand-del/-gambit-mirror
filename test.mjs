@@ -95,5 +95,31 @@ ok(!app.includes("from './openings.js'"),'openings not statically imported');
 ok(idx.includes('CC0'),'CC0 credit in UI');
 ok(sw.includes('openings.js'),'SW caches openings for offline');
 console.log(`Openings checks done: ${OPENINGS.length} openings, ${legal} legal, ${gambitFlagged} gambit-flagged`);
+
+// ---- v5 board UI: SVG pieces, fixed squares, pointer drag, tray ----
+const css=readFileSync(new URL('./styles.css',import.meta.url),'utf8');
+ok(idx.includes('id="version">v5<'),'visible version v5');
+ok(idx.includes('styles.css?v=5')&&idx.includes('app.js?v=5'),'cache-bust v5');
+ok(sw.includes("gambit-v5")&&sw.includes('app.js?v=5'),'SW cache v5');
+ok(app.includes('function pieceSVG'),'SVG pieces');
+for(const t of['p','r','n','b','q','k'])ok(app.includes(t+':`'), 'svg path '+t);
+ok(!app.includes('d.textContent=cell?GLYPH'),'board not unicode glyph');
+ok(css.includes('grid-template-rows:repeat(8,minmax(0,1fr))'),'fixed board rows');
+ok(css.includes('grid-template-columns:repeat(8,minmax(0,1fr))'),'fixed board cols');
+ok(css.includes('aspect-ratio:1/1'),'square aspect ratio');
+ok(css.includes('max-width:520px'),'board width capped stable');
+ok(css.includes('#dragGhost')&&css.includes('position:fixed'),'drag ghost fixed, no layout shift');
+ok(css.includes('.dropTarget'),'drop highlight');
+ok(css.includes('touch-action:none'),'touch drag no scroll fight');
+for(const ev of['pointerdown','pointermove','pointerup','pointercancel','setPointerCapture','elementFromPoint'])
+  ok(app.includes(ev),'pointer drag '+ev);
+ok(!app.includes('ondragstart')&&!app.includes('draggable'),'no HTML5 drag (broken on touch)');
+ok(app.includes("kind:'board'")&&app.includes("kind:'tray'")&&app.includes("kind:'palette'"),'drag sources board/tray/palette');
+ok(app.includes("t.type==='tray'"),'drop into tray');
+ok(app.includes('capturedCounts'),'play tray shows captured');
+ok(idx.includes('id="trayWrap"')&&idx.includes('id="paletteWrap"'),'tray under board + palette');
+ok(app.includes("$('#trayWrap').style.display='';"),'tray always visible');
+ok(app.includes('Illegal move — piece returned'),'illegal drop returns');
+console.log('v5 UI checks done');
 console.log(`ALL ${fail?'FAIL':'PASS'} ${pass} checks, ${GAMBITS.length} gambits, ${OPENINGS.length} openings`);
 process.exit(fail?1:0);

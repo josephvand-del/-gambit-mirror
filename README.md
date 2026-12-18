@@ -16,3 +16,5 @@ Icons are SVG (Chrome installability accepts SVG sizes:any); PNG exports
 (icon-192.png, icon-512.png, icon-512-maskable.png) exist locally but cannot be
 pushed through the UTF-8-only GitHub connector — optional manual upload via
 GitHub web if raster icons are ever wanted, then add them to the manifest.
+
+v5: SVG Staunton pieces, fixed square board grid, pointer drag-and-drop (touch+mouse, tap fallback), tray always under board (captured in Play, spares in Setup), visible version badge.

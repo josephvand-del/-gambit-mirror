@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gambit Mirror</title><meta name="description" content="Set up any chess position, press SCAN, see best gambits ranked."><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gambits">
-<meta name="theme-color" content="#1a1a2e"><link rel="stylesheet" href="styles.css?v=4"></head>
-<body><header><h1>♞ Gambit Mirror</h1><p class="sub">Set up any position, press SCAN, see best gambits ranked. Learning aid for family/bot games — not for rated live games.</p><button id="installBtn" style="display:none">⬇ Install app</button></header>
+<meta name="theme-color" content="#1a1a2e"><link rel="stylesheet" href="styles.css?v=5"></head>
+<body><header><h1>♞ Gambit Mirror <span id="version">v5</span></h1><p class="sub">Set up any position, press SCAN, see best gambits ranked. Learning aid for family/bot games — not for rated live games.</p><button id="installBtn" style="display:none">⬇ Install app</button></header>
 <main>
 <section class="boardwrap">
 <div class="controls modebar">
@@ -19,11 +19,11 @@
 </div><p id="plTitle"></p><p id="plMoves" class="moves"></p></div>
 <div id="board"></div>
 <div id="trayWrap">
-<p class="trayLabel">Off-board tray — spares &amp; captured (tap piece, then tap a square; tap tray to return a held piece)</p>
+<p class="trayLabel" id="trayTitle">Tray under board — drag pieces here, or drag from tray onto the board</p>
 <div id="tray-w" class="tray"></div>
 <div id="tray-b" class="tray"></div>
-<p class="trayLabel">Add pieces / remove</p>
-<div id="palette" class="tray"></div>
+<div id="paletteWrap"><p class="trayLabel">Add pieces / remove — drag onto board, or tap then tap a square</p>
+<div id="palette" class="tray"></div></div>
 </div>
 <div class="controls">
 <button id="scan">🔍 SCAN — best gambits</button>
@@ -53,4 +53,4 @@
 <div id="catalog"></div>
 <p class="sub" id="credit" style="display:none">Opening names/lines: Lichess chess-openings dataset (lichess-org/chess-openings), CC0 public domain. ♞ = gambit; ♞♞ = also in the gambit catalog.</p></section>
 </main>
-<script type="module" src="app.js?v=4"></script></body></html>
+<script type="module" src="app.js?v=5"></script></body></html>
