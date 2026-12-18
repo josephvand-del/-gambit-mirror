@@ -1,9 +1,13 @@
 import {Chess} from './chess.js';
 import {GAMBITS} from './gambits.js';
-import {scanPosition,placementFromChess,placementToFen,placementFromFen} from './scan.js';
+import {scanPosition,scanOpenings,placementFromChess,placementToFen,placementFromFen} from './scan.js';
 let game=new Chess(),flipped=false,selected=null,practice=null;
 let player=null;
 let mode='play',placement=placementFromChess(game),setupTurn='w',tray={},held=null;
+let tab='gambits',OPENINGS=null,openingsPromise=null;
+function loadOpenings(){if(OPENINGS)return Promise.resolve(OPENINGS);
+  if(!openingsPromise)openingsPromise=import('./openings.js').then(m=>OPENINGS=m.OPENINGS);
+  return openingsPromise;}
 const $=s=>document.querySelector(s),GLYPH={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},keyOf=p=>p.color+p.type;
 const curPlacement=()=>player?placementFromChess(player.game):mode==='setup'?placement:placementFromChess(game);
 const curTurn=()=>player?player.game.turn():mode==='setup'?setupTurn:game.turn();
@@ -38,7 +42,7 @@ function render(){
     $('#fen').value=game.fen();
   }
   $('#moves').textContent=mode==='play'?game.history().join(' '):'';
-  if(mode==='play'&&!player)renderMatches();
+  if(mode==='play'&&!player&&tab==='gambits')renderMatches();
   renderPlayerBar();
 }
 function pieceSpan(key,label,cls,onclick,draggable){
@@ -180,6 +184,22 @@ async function doScan(){
     <p>${r.g.idea}</p>${r.aiReason?'<p>🤖 '+r.aiReason+'</p>':''}<p><b>Play out:</b> ${r.rest.join(' ')}</p>
     <button data-watch="${r.g.name}">▶ Play</button> <button data-play="${r.g.name}">Load line</button> <button data-practice="${r.g.name}">Practice</button></article>`).join('');
   wire($('#matches'));
+  if($('#includeOpenings').checked){
+    $('#matches').innerHTML+='<p id="openScanNote">Scanning 3,865 openings…</p>';
+    const ops=await loadOpenings();
+    const ores=scanOpenings(curPlacement(),curTurn(),ops,20);
+    const note=$('#openScanNote');if(note)note.remove();
+    const oexact=ores.filter(r=>r.exact);
+    $('#matches').innerHTML+='<h3>📖 Openings — '+(oexact.length
+      ?oexact.length+' exact position match(es), best first:'
+      :'no exact match, closest first:')+'</h3>'
+      +ores.map((r,i)=>`<article class="card"><h3>${i+1}. ${r.eco} ${r.name} ${r.gambit===2?'<span class="badge">♞♞ gambit catalog</span>':r.gambit===1?'<span class="badge">♞ gambit</span>':''}</h3>
+      <p>${r.exact?'✓ Exact match after '+r.depth+' moves.'+(r.next?' Next: <b>'+r.next+'</b>':' End of named line.')
+        :r.diff+' piece difference(s) from its position after '+r.depth+' moves.'}</p>
+      <p><b>Line:</b> ${r.moves.join(' ')}</p>${r.rest.length?'<p><b>Play out:</b> '+r.rest.join(' ')+'</p>':''}
+      <button data-owatch="${r.idx}">▶ Play</button> <button data-oload="${r.idx}">Load line</button></article>`).join('');
+    wire($('#matches'));
+  }
   $('#matches').scrollIntoView({behavior:'smooth'});
 }
 function matchGambits(h){
@@ -195,6 +215,8 @@ function wire(root){
   root.querySelectorAll('[data-watch]').forEach(b=>b.onclick=()=>startPlayer(b.dataset.watch));
   root.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>loadLine(b.dataset.play));
   root.querySelectorAll('[data-practice]').forEach(b=>b.onclick=()=>startPractice(b.dataset.practice));
+  root.querySelectorAll('[data-owatch]').forEach(b=>b.onclick=()=>startOpeningPlayer(+b.dataset.owatch));
+  root.querySelectorAll('[data-oload]').forEach(b=>b.onclick=()=>loadOpening(+b.dataset.oload));
 }
 function renderMatches(){
   const ms=matchGambits(game.history()).slice(0,20);
@@ -231,6 +253,39 @@ function practiceTap(sq){
   }
   const c=game.get(sq);selected=c&&c.color===game.turn()?sq:null;render();
 }
+async function renderOpenings(q=''){
+  $('#catalog').innerHTML='<p>Loading 3,865 openings…</p>';
+  const ops=await loadOpenings();
+  const needle=q.toLowerCase();
+  const list=ops.map((o,idx)=>({o,idx})).filter(({o})=>
+    !needle||o[1].toLowerCase().includes(needle)||o[0].toLowerCase()===needle).slice(0,200);
+  $('#count').textContent=ops.length;
+  $('#catalog').innerHTML=list.map(({o,idx})=>
+    `<article class="card"><h3>${o[0]} ${o[1]} ${o[3]===2?'<span class="badge">♞♞ gambit catalog</span>':o[3]===1?'<span class="badge">♞ gambit</span>':''}</h3>
+     <p><b>Line:</b> ${o[2]}</p>
+     <button data-owatch="${idx}">▶ Play</button> <button data-oload="${idx}">Load</button></article>`).join('')
+    +(list.length>=200?'<p>Showing 200 — search by name or ECO (e.g. C50) to narrow.</p>':'')
+    +(list.length===0?'<p>No opening matches that search.</p>':'');
+  wire($('#catalog'));
+}
+async function loadOpening(idx){
+  const ops=await loadOpenings(),o=ops[idx];if(!o)return;
+  mode='play';practice=null;game=new Chess();
+  o[2].split(' ').forEach(m=>game.move(m));render();
+  $('#status').textContent=o[0]+' '+o[1];
+}
+async function startOpeningPlayer(idx){
+  const ops=await loadOpenings(),o=ops[idx];if(!o)return;
+  const moves=o[2].split(' ');
+  if(!player)player={saved:{mode,placement:JSON.parse(JSON.stringify(placement)),setupTurn,
+    history:game.history(),tray:JSON.parse(JSON.stringify(tray))}};
+  stopTimer();
+  Object.assign(player,{g:{name:o[0]+' '+o[1],line:moves,trap:moves,decline:moves},
+    kind:'line',idx:0,game:new Chess(),last:null,playing:false,isOpening:true});
+  $('#plKind').style.display='none';
+  render();$('#board').scrollIntoView({behavior:'smooth',block:'center'});
+  playTimer();
+}
 function renderCatalog(q=''){
   const list=GAMBITS.filter(g=>g.name.toLowerCase().includes(q.toLowerCase())).slice(0,200);
   $('#count').textContent=GAMBITS.length;
@@ -250,7 +305,7 @@ function startPlayer(name,kind='line'){
     history:game.history(),tray:JSON.parse(JSON.stringify(tray))}};
   stopTimer();
   Object.assign(player,{g,kind,idx:0,game:new Chess(),last:null,playing:false});
-  $('#plKind').value=kind;
+  player.isOpening=false;$('#plKind').style.display='';$('#plKind').value=kind;
   render();$('#board').scrollIntoView({behavior:'smooth',block:'center'});
   playTimer();
 }
@@ -281,7 +336,7 @@ function renderPlayerBar(){
   bar.style.display=player?'':'none';
   if(!player)return;
   $('#plTitle').innerHTML='<b>▶ '+player.g.name+'</b> — '+
-    (player.kind==='line'?'Main line':player.kind==='trap'?'Trap line':'If declined')+
+    (player.isOpening?'Opening line':player.kind==='line'?'Main line':player.kind==='trap'?'Trap line':'If declined')+
     ' · move '+player.idx+'/'+playerLine().length;
   $('#plMoves').innerHTML=playerLine().map((m,i)=>
     '<span class="'+(i===player.idx-1?'cur':'')+'">'+m+'</span>').join(' ');
@@ -301,7 +356,7 @@ $('#plNext').onclick=()=>{if(player){stopTimer();playerGo(player.idx+1);}};
 $('#plPrev').onclick=()=>{if(player){stopTimer();playerGo(player.idx-1);}};
 $('#plBack').onclick=()=>{if(player){stopTimer();playerGo(0);}};
 $('#plSpeed').onchange=()=>{if(player&&player.playing)playTimer();};
-$('#plKind').onchange=e=>{if(player)startPlayer(player.g.name,e.target.value);};
+$('#plKind').onchange=e=>{if(player&&!player.isOpening)startPlayer(player.g.name,e.target.value);};
 $('#plClose').onclick=closePlayer;
 
 $('#modePlay').onclick=()=>setMode('play');
@@ -316,7 +371,20 @@ $('#emptyTray').onclick=()=>{tray={};held=null;render();};
 $('#sideToggle').onclick=()=>{setupTurn=setupTurn==='w'?'b':'w';render();};
 $('#trayWrap').onclick=e=>{if(e.target.id==='trayWrap')trayTap(null);};
 $('#loadFen').onclick=()=>{try{const r=placementFromFen($('#fen').value);placement=r.placement;setupTurn=r.turn;mode='setup';practice=null;render();}catch(e){alert('Bad FEN');}};
-$('#search').oninput=e=>renderCatalog(e.target.value);
+$('#search').oninput=e=>tab==='openings'?renderOpenings(e.target.value):renderCatalog(e.target.value);
+function setTab(t){
+  tab=t;
+  $('#tabGambits').classList.toggle('on',t==='gambits');
+  $('#tabOpenings').classList.toggle('on',t==='openings');
+  $('#credit').style.display=t==='openings'?'':'none';
+  $('#catalogTitle').firstChild.textContent=t==='openings'?'Openings catalog (':'Gambit catalog (';
+  $('#search').placeholder=t==='openings'?'Search openings by name or ECO…':'Search gambits…';
+  $('#search').value='';
+  if(t==='openings')renderOpenings();else renderCatalog();
+}
+$('#tabGambits').onclick=()=>setTab('gambits');
+$('#tabOpenings').onclick=()=>setTab('openings');
+$('#includeOpenings').onchange=e=>{if(e.target.checked)loadOpenings();};
 $('#practiceBtn').onclick=()=>startPractice();
 renderCatalog();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');

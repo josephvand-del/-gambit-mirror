@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gambit Mirror</title><meta name="description" content="Set up any chess position, press SCAN, see best gambits ranked."><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gambits">
-<meta name="theme-color" content="#1a1a2e"><link rel="stylesheet" href="styles.css?v=3"></head>
+<meta name="theme-color" content="#1a1a2e"><link rel="stylesheet" href="styles.css?v=4"></head>
 <body><header><h1>♞ Gambit Mirror</h1><p class="sub">Set up any position, press SCAN, see best gambits ranked. Learning aid for family/bot games — not for rated live games.</p><button id="installBtn" style="display:none">⬇ Install app</button></header>
 <main>
 <section class="boardwrap">
@@ -27,6 +27,7 @@
 </div>
 <div class="controls">
 <button id="scan">🔍 SCAN — best gambits</button>
+<label class="toggle"><input type="checkbox" id="includeOpenings"> Include openings in SCAN (3,865 Lichess lines)</label>
 </div>
 <div class="controls">
 <button id="undo">Undo</button><button id="reset">Reset</button><button id="flip">Flip</button>
@@ -40,14 +41,16 @@
 <p id="status"></p><p id="moves" class="moves"></p>
 <label>FEN <input id="fen" size="40"></label><button id="loadFen">Load FEN</button>
 </section>
-<section><h2>Gambits — best first</h2>
+<section><div class="controls tabs"><button id="tabGambits" class="on">♞ Gambits (632)</button><button id="tabOpenings">📖 Openings (3,865)</button></div>
+<h2 id="resultsTitle">Gambits — best first</h2>
 <div class="card" id="aiBox"><b>AI ranking (optional)</b>
 <p class="sub">SCAN sorts by position closeness first; AI then picks the best from the top 15. Sign in with your Debate Arena / Bulk Finder account. Without sign-in (or before the relay update is deployed) you get closeness + soundness ranking, labelled.</p>
 <input id="aiEmail" type="email" placeholder="email" autocomplete="username">
 <input id="aiPass" type="password" placeholder="password" autocomplete="current-password">
 <button id="aiSignIn">Sign in for AI</button> <span id="aiState"></span></div><div id="matches"></div>
-<h2>Catalog (<span id="count"></span>)</h2>
+<h2 id="catalogTitle">Gambit catalog (<span id="count"></span>)</h2>
 <input id="search" placeholder="Search gambits…" style="width:100%;padding:.5rem">
-<div id="catalog"></div></section>
+<div id="catalog"></div>
+<p class="sub" id="credit" style="display:none">Opening names/lines: Lichess chess-openings dataset (lichess-org/chess-openings), CC0 public domain. ♞ = gambit; ♞♞ = also in the gambit catalog.</p></section>
 </main>
-<script type="module" src="app.js?v=3"></script></body></html>
+<script type="module" src="app.js?v=4"></script></body></html>

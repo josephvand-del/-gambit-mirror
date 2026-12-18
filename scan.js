@@ -105,3 +105,83 @@ export function scanPosition(placement, turn, limit = 15) {
       (b.g.sound - a.g.sound))
     .slice(0, limit);
 }
+
+// ---- Lichess openings (3,865 lines, lazy-loaded data passed in) ----
+// Index of every prefix position, keyed by placement string for fast diff.
+// Built once per openings array; ~40k prefixes, built in well under a second.
+let OPEN_INDEX = null, OPEN_SRC = null;
+export function buildOpeningIndex(openings) {
+  if (OPEN_INDEX && OPEN_SRC === openings) return OPEN_INDEX;
+  OPEN_SRC = openings; OPEN_INDEX = [];
+  // Trie of move sequences: shared prefixes replayed once (~15k unique
+  // prefixes vs 41k line-prefixes), each node carries its opening entries.
+  const root = { children: new Map(), entries: [] };
+  openings.forEach((o, idx) => {
+    const moves = o[2].split(' ');
+    let node = root;
+    node.entries.push({ idx, depth: 0 });
+    moves.forEach((m, i) => {
+      if (!node.children.has(m)) node.children.set(m, { children: new Map(), entries: [] });
+      node = node.children.get(m);
+      node.entries.push({ idx, depth: i + 1 });
+    });
+  });
+  const game = new Chess();
+  (function walk(node) {
+    const key = keyFromFen(game.fen()), turn = game.turn();
+    for (const { idx, depth } of node.entries) {
+      const o = openings[idx], moves = o[2].split(' ');
+      OPEN_INDEX.push({
+        idx, eco: o[0], name: o[1], moves, gambit: o[3] || 0,
+        depth, turn, key, rest: moves.slice(depth), next: moves[depth] || null,
+      });
+    }
+    for (const [m, child] of node.children) {
+      try { game.move(m); } catch (e) { continue; }
+      walk(child);
+      game.undo();
+    }
+  })(root);
+  return OPEN_INDEX;
+}
+function keyFromFen(fen) { // expand FEN board to 64-char key + turn
+  const [board, turn] = fen.split(' ');
+  let key = '';
+  for (const ch of board) {
+    if (ch === '/') continue;
+    if (ch >= '1' && ch <= '8') key += '.'.repeat(+ch);
+    else key += ch;
+  }
+  return key + ' ' + turn;
+}
+function keyDiff(a, b) { // a,b placementKeys: 64 squares + ' ' + turn
+  let d = 0;
+  for (let i = 0; i < 64; i++) if (a[i] !== b[i]) d++;
+  if (a[65] !== b[65]) d++;
+  return d;
+}
+// Ranked opening matches, best first: exact (deepest first), then nearest.
+export function scanOpenings(placement, turn, openings, limit = 20) {
+  const key = placementKey(placement, turn);
+  const best = new Map();
+  for (const e of buildOpeningIndex(openings)) {
+    const exact = e.key === key;
+    const diff = exact ? 0 : keyDiff(key, e.key);
+    // Skip far-away non-exact prefixes early once we have exact hits is
+    // unsafe for ranking completeness; 40k keyDiffs is cheap, keep all.
+    const cand = { ...e, exact, diff };
+    const cur = best.get(e.idx);
+    const better = !cur ||
+      (cand.exact && !cur.exact) ||
+      (cand.exact === cur.exact && cand.diff < cur.diff) ||
+      (cand.exact === cur.exact && cand.diff === cur.diff && cand.depth > cur.depth);
+    if (better) best.set(e.idx, cand);
+  }
+  return [...best.values()]
+    .sort((a, b) =>
+      (b.exact - a.exact) ||
+      (a.diff - b.diff) ||
+      (b.depth - a.depth) ||
+      (a.name < b.name ? -1 : 1))
+    .slice(0, limit);
+}

@@ -59,5 +59,41 @@ const sw=readFileSync(new URL('./sw.js',import.meta.url),'utf8');
 ok(sw.includes('icon.svg')&&sw.includes('icon-maskable.svg')&&sw.includes('manifest.webmanifest'),'SW caches icons+manifest');
 console.log(`PWA checks done`);
 
-console.log(`ALL ${fail?'FAIL':'PASS'} ${pass} checks, ${GAMBITS.length} gambits`);
+
+// ---- Lichess openings expansion ----
+import {OPENINGS} from './openings.js';
+import {scanOpenings,buildOpeningIndex} from './scan.js';
+ok(OPENINGS.length===3865,'openings count 3865: '+OPENINGS.length);
+let legal=0,gambitFlagged=0,inCatalog=0;
+for(const o of OPENINGS){
+  ok(/^[A-E]\d\d$/.test(o[0]),'eco '+o[0]+' '+o[1]);
+  ok(o[1]&&o[1].length>2,'opening name '+o[1]);
+  const c=new Chess();let good=true;
+  for(const m of o[2].split(' ')){try{if(!c.move(m))good=false}catch{good=false}}
+  if(good)legal++; else ok(false,'opening legal '+o[0]+' '+o[1]+' '+o[2]);
+  if(o[3])gambitFlagged++; if(o[3]===2)inCatalog++;
+}
+ok(legal===3865,'all opening lines legal: '+legal);
+ok(gambitFlagged===1416,'gambit-flagged 1416: '+gambitFlagged);
+ok(inCatalog===468,'also in gambit catalog 468: '+inCatalog);
+ok(buildOpeningIndex(OPENINGS).length>30000,'opening prefix index built');
+// exact opening scan: Italian position
+c=new Chess();['e4','e5','Nf3','Nc6','Bc4'].forEach(m=>c.move(m));
+let ores=scanOpenings(placementFromChess(c),c.turn(),OPENINGS,20);
+ok(ores[0].exact,'opening scan exact top');
+ok(ores.some(x=>x.exact&&/Italian Game/.test(x.name)),'opening scan Italian exact: '+ores.slice(0,3).map(x=>x.name).join('|'));
+// start position exact, nonsense still ranked
+ores=scanOpenings(placementFromChess(new Chess()),'w',OPENINGS,20);
+ok(ores.length===20&&ores[0].exact,'opening scan start exact');
+ores=scanOpenings({e4:{type:'q',color:'w'}},'b',OPENINGS,20);
+ok(ores.length===20,'opening nonsense scan returns 20');
+// UI wiring: tabs, toggle default off, lazy load, credit
+ok(idx.includes('id="tabOpenings"')&&idx.includes('id="tabGambits"'),'tabs present');
+ok(idx.includes('id="includeOpenings"')&&!idx.includes('id="includeOpenings" checked'),'scan toggle default off');
+ok(app.includes("import('./openings.js')"),'openings lazy-loaded');
+ok(!app.includes("from './openings.js'"),'openings not statically imported');
+ok(idx.includes('CC0'),'CC0 credit in UI');
+ok(sw.includes('openings.js'),'SW caches openings for offline');
+console.log(`Openings checks done: ${OPENINGS.length} openings, ${legal} legal, ${gambitFlagged} gambit-flagged`);
+console.log(`ALL ${fail?'FAIL':'PASS'} ${pass} checks, ${GAMBITS.length} gambits, ${OPENINGS.length} openings`);
 process.exit(fail?1:0);
